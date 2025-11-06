@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Se connecter — Bourse des Livres</title>
+  <style>
+    body{font-family:Arial;padding:20px}
+    .btn{display:inline-block;margin:8px;padding:10px 14px;border-radius:6px;color:#fff;text-decoration:none}
+    .google{background:#db4437}
+    .facebook{background:#1877f2}
+  </style>
+</head>
+<body>
+  <h1>Connexion</h1>
+  <p>Redirection vers le système d'authentification (NextAuth).</p>
+  <div>
+    <a class="btn google" href="/api/auth/signin/google">Se connecter avec Google</a>
+    <a class="btn facebook" href="/api/auth/signin/facebook">Se connecter avec Facebook</a>
+    <a style="margin-left:12px" href="/api/auth/signin">Page de connexion</a>
+  </div>
+  <p style="margin-top:12px;color:#666">Si vous utilisez la version statique, la redirection peut ouvrir la page NextAuth du site.</p>
+</body>
+</html>

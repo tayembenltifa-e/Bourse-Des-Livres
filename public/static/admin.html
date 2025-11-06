@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Admin — Bourse des Livres (statique)</title>
+  <style>
+    body{font-family:Arial;padding:20px;background:#fafafa}
+    table{border-collapse:collapse;width:100%;background:#fff;border:1px solid #eee}
+    th,td{padding:8px;border-bottom:1px solid #f0f0f0}
+    th{background:#f7f9fb;text-align:left}
+    .btn{padding:6px 10px;border-radius:6px;border:none;background:#0a66c2;color:#fff;cursor:pointer}
+    .danger{background:#c0392b}
+  </style>
+</head>
+<body>
+  <h1>Tableau de bord Admin (statique)</h1>
+  <p>Attention : les endpoints admin sont protégés. Depuis une page statique vous devez être authentifié côté serveur ou fournir un token.</p>
+
+  <section>
+    <h2>Utilisateurs récents</h2>
+    <table id="usersTable"><thead><tr><th>Email</th><th>Admin</th><th>Créé</th></tr></thead><tbody></tbody></table>
+  </section>
+
+  <section style="margin-top:18px">
+    <h2>Annonces récentes</h2>
+    <table id="listingsTable"><thead><tr><th>Titre</th><th>Prix</th><th>Vendu</th></tr></thead><tbody></tbody></table>
+  </section>
+
+  <script>
+    async function fetchAdmin() {
+      // NOTE: This will only work if the browser sends auth cookies/session (NextAuth)
+      // or if you implement a token header. From a static page without cookies this will 401.
+      try {
+        const u = await fetch('/api/admin/users');
+        if (u.ok) {
+          const users = await u.json();
+          const tbody = document.querySelector('#usersTable tbody');
+          tbody.innerHTML = users.map(x => `<tr><td>${escapeHtml(x.email)}</td><td>${x.isAdmin}</td><td>${new Date(x.createdAt).toLocaleString()}</td></tr>`).join('');
+        } else {
+          console.warn('users fetch failed', u.status);
+        }
+      } catch(e){ console.error(e); }
+
+      try {
+        const l = await fetch('/api/admin/books');
+        if (l.ok) {
+          const { data } = await l.json();
+          const tbody = document.querySelector('#listingsTable tbody');
+          tbody.innerHTML = data.map(x => `<tr><td>${escapeHtml(x.title)}</td><td>${x.price?.toFixed(2)}€</td><td>${x.isSold}</td></tr>`).join('');
+        } else {
+          console.warn('books fetch failed', l.status);
+        }
+      } catch(e){ console.error(e); }
+    }
+
+    function escapeHtml(s){ return (s||'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;'); }
+    fetchAdmin();
+  </script>
+</body>
+</html>

@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Publier une annonce — Bourse des Livres (statique)</title>
+  <style>
+    body { font-family: Arial, sans-serif; padding:20px; background:#fff; color:#111; }
+    form { max-width:720px; margin:auto; display:grid; gap:10px; }
+    input, select, textarea { padding:10px; border:1px solid #ddd; border-radius:6px; }
+    .images { display:flex; gap:8px; flex-wrap:wrap; }
+    img.preview { width:120px; height:90px; object-fit:cover; border-radius:6px; border:1px solid #eee; }
+    .btn { padding:10px 14px; background:#0a66c2; color:#fff; border:none; border-radius:6px; cursor:pointer; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Publier une annonce</h1>
+    <p>Cette page statique utilise les API /api/uploads/presign et /api/books fournies par Next.js.</p>
+
+    <form id="form">
+      <input id="title" placeholder="Titre" required />
+      <input id="author" placeholder="Auteur" />
+      <select id="type">
+        <option value="BOOK">Livre</option>
+        <option value="MANUAL">Manuel</option>
+      </select>
+      <div id="manualFields" style="display:none">
+        <input id="subject" placeholder="Matière (manuel)" />
+        <input id="schoolLevel" placeholder="Niveau scolaire (ex: HIGH, UNIVERSITY)" />
+        <input id="isbn" placeholder="ISBN" />
+      </div>
+      <input id="price" placeholder="Prix (€)" type="number" step="0.01" required />
+      <select id="condition">
+        <option value="GOOD">Bon état</option>
+        <option value="LIKE_NEW">Comme neuf</option>
+        <option value="NEW">Neuf</option>
+        <option value="USED">Usé</option>
+        <option value="HEAVILY_USED">Très usé</option>
+      </select>
+
+      <label>Image (1 ou plusieurs)</label>
+      <input id="file" type="file" accept="image/*" />
+      <div class="images" id="previews"></div>
+
+      <button id="submit" class="btn" type="button">Publier</button>
+    </form>
+    <p id="status" style="color:green"></p>
+  </main>
+
+  <script>
+    const typeEl = document.getElementById('type');
+    const manualFields = document.getElementById('manualFields');
+    typeEl.addEventListener('change', () => {
+      manualFields.style.display = typeEl.value === 'MANUAL' ? 'block' : 'none';
+    });
+
+    let images = [];
+    const fileInput = document.getElementById('file');
+    const previews = document.getElementById('previews');
+
+    fileInput.addEventListener('change', async (ev) => {
+      const file = ev.target.files[0];
+      if (!file) return;
+      // request presign
+      const presignRes = await fetch('/api/uploads/presign', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ filename: file.name, contentType: file.type })
+      });
+      if (!presignRes.ok) { alert('Erreur présign'); return; }
+      const { url, key } = await presignRes.json();
+
+      // PUT to S3
+      const put = await fetch(url, { method: 'PUT', headers: { 'Content-Type': file.type }, body: file });
+      if (!put.ok) { alert('Erreur upload'); return; }
+
+      // build accessible URL — in production you may prefer presigned GET
+      const publicUrl = `https://${location.hostname.split(':')[0] ? (process.env?.NEXT_PUBLIC_S3_BUCKET || '') : ''}.s3.${(process.env?.NEXT_PUBLIC_AWS_REGION||'')}.amazonaws.com/${key}`;
+      // If environment variables are not set client-side, fallback to key-only object usable by API
+      images.push({ url: publicUrl || ('s3://' + key), key });
+      // preview
+      const img = document.createElement('img');
+      img.className = 'preview';
+      img.src = URL.createObjectURL(file);
+      previews.appendChild(img);
+    });
+
+    document.getElementById('submit').addEventListener('click', async () => {
+      const title = document.getElementById('title').value.trim();
+      const price = parseFloat(document.getElementById('price').value);
+      if (!title || isNaN(price)) { alert('Titre et prix requis'); return; }
+
+      const payload = {
+        title,
+        author: document.getElementById('author').value.trim(),
+        type: document.getElementById('type').value,
+        subject: document.getElementById('subject').value.trim(),
+        schoolLevel: document.getElementById('schoolLevel').value.trim(),
+        isbn: document.getElementById('isbn').value.trim(),
+        condition: document.getElementById('condition').value,
+        price,
+        images
+      };
+
+      const res = await fetch('/api/books', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(()=>({ error: 'Erreur' }));
+        alert('Erreur création: ' + (err?.error || res.statusText));
+        return;
+      }
+      document.getElementById('status').textContent = 'Annonce créée avec succès !';
+      // reset
+      document.getElementById('form').reset();
+      previews.innerHTML = '';
+      images = [];
+    });
+  </script>
+</body>
+</html>
