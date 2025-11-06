@@ -1,0 +1,28 @@
+{  
+  "name": "bourse-des-livres",  
+  "version": "0.1.0",  
+  "private": true,  
+  "scripts": {  
+    "dev": "next dev -p 3000",  
+    "build": "next build",  
+    "start": "next start",  
+    "prisma:generate": "prisma generate",  
+    "prisma:migrate": "prisma migrate dev",  
+    "socket": "node server/socket.js"  
+  },  
+  "dependencies": {  
+    "@aws-sdk/client-s3": "^3.0.0",  
+    "@aws-sdk/s3-request-presigner": "^3.0.0",  
+    "@prisma/client": "latest",  
+    "next": "13.x",  
+    "next-auth": "^4.0.0",  
+    "nanoid": "^4.0.0",  
+    "prisma": "latest",  
+    "react": "18.x",  
+    "react-dom": "18.x",  
+    "socket.io": "^4.0.0"  
+  },  
+  "devDependencies": {  
+    "eslint": "8.x"  
+  } 
+}
